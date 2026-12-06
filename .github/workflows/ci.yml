@@ -114,7 +114,7 @@ jobs:
         working-directory: examples/workspace
         run: |
           node ../../packages/latex-kit/dist/cli.js build --final | tee build.log
-          test "$(grep -c unchanged build.log)" -eq 3
+          test "$(grep -c unchanged build.log)" -eq "$(ls documents | wc -l)"
 
       - name: Signed (fictional signature images made here, outside the repo) and another locale
         working-directory: examples/workspace
