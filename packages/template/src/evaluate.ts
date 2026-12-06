@@ -78,6 +78,8 @@ function own(obj: unknown, key: string): unknown {
 }
 
 const isRaw = isRawLatex;
+/** LaTeX commands that print as junk when a value carrying them is escaped as text. */
+const LOOKS_LIKE_LATEX = /\\(?:rule|text(?:bf|it|tt|rm|sc)|emph|[hv]space|underline|makebox|framebox|newline|linebreak|blank|esign|formfield|field)(?![A-Za-z])/;
 
 export function evaluateTemplate(template: CompiledTemplate, options: EvaluateOptions): EvaluateResult {
   const variant = options.variant;
@@ -150,6 +152,10 @@ export function evaluateTemplate(template: CompiledTemplate, options: EvaluateOp
     if (typeof value === 'bigint') value = String(value);
     if (typeof value === 'string') {
       if (raw) return value;
+      const latex = LOOKS_LIKE_LATEX.exec(value);
+      if (latex) {
+        diagnostics.push(diag('warning', `${what}: the value has LaTeX in it (${latex[0]}…), which prints as text; put LaTeX in the template, use |blank for a line to write on, or \\raw`, loc));
+      }
       try {
         return escapeLatex(value, newlines ? { newlines } : {});
       } catch (e) {

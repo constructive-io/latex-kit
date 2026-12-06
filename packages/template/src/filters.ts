@@ -1,3 +1,5 @@
+import { RawLatex } from '@latex-kit/escape';
+
 import { isPath } from './path';
 
 export interface FilterCall {
@@ -135,10 +137,23 @@ export const FILTERS: Record<string, FilterDef> = {
         .join(arg ?? ', ');
     },
   },
-  default: { arg: 'required', onMissing: true, apply: (v, arg) => (isMissing(v) ? arg : v) },
+  // a default with a LaTeX command in it (`default:"\\rule{3cm}{0.4pt}"`) is
+  // template text, so it goes in as LaTeX; a plain default is escaped
+  default: { arg: 'required', onMissing: true, apply: (v, arg) => (isMissing(v) ? (arg !== undefined && LATEX_COMMAND.test(arg) ? new RawLatex(arg) : arg) : v) },
+  /** A missing value prints as a line to write on: `|blank` or `|blank:35mm`. */
+  blank: {
+    arg: 'optional',
+    onMissing: true,
+    checkArg: (a) => (TEX_LENGTH.test(a) ? null : 'expected a width like 35mm, 4cm, 2in or 0.5\\linewidth'),
+    apply: (v, arg) => (isMissing(v) ? new RawLatex(`\\blank{${arg ?? '\\lkblankwidth'}}`) : v),
+  },
   lines: { arg: 'none', apply: (v, _a, _c, out) => ((out.newlines = 'linebreak'), v) },
   paragraphs: { arg: 'none', apply: (v, _a, _c, out) => ((out.newlines = 'paragraph'), v) },
 };
+
+/** A backslash and a letter: LaTeX, not text. */
+const LATEX_COMMAND = /\\[A-Za-z@]/;
+const TEX_LENGTH = /^(?:\d+(?:\.\d+)?|\.\d+)(?:mm|cm|in|pt|bp|pc|em|ex|\\linewidth|\\textwidth)$/;
 
 export function isMissing(v: unknown): boolean {
   return v === undefined || v === null || v === '';
@@ -183,7 +198,9 @@ export function parseFieldSpec(text: string): FieldSpec {
     let arg: string | undefined = m[2]?.trim();
     if (arg !== undefined && arg.startsWith('"')) {
       if (!arg.endsWith('"') || arg.length < 2) throw new FilterError(`filter ${name}: bad quoted argument`);
-      arg = arg.slice(1, -1).replace(/\\(.)/g, '$1');
+      // only \" and \\ are escapes; any other backslash is kept, so a
+      // default can hold LaTeX like \rule{35mm}{0.4pt}
+      arg = arg.slice(1, -1).replace(/\\(["\\])/g, '$1');
     } else if (arg === '') {
       arg = undefined;
     }
@@ -206,7 +223,9 @@ export function applyFilters(value: unknown, filters: FilterCall[], ctx: FilterC
   for (const f of filters) {
     const def = FILTERS[f.name];
     if (isMissing(v) && !def.onMissing) continue;
-    if (f.name === 'default' && isMissing(v)) out.defaulted = true;
+    // LaTeX from a default or |blank is final; text filters do not apply to it
+    if (v instanceof RawLatex) continue;
+    if ((f.name === 'default' || f.name === 'blank') && isMissing(v)) out.defaulted = true;
     v = def.apply(v, f.arg, ctx, out);
   }
   return { value: v, ...out };

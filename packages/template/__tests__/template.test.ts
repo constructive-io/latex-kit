@@ -206,7 +206,7 @@ describe('compile + evaluate', () => {
     const t = compileTemplate('ok\n\\field x\n\\field{a|nope}\n\\field{a b}\n\\each{xs}{1x}{}\n\\clauseref{../c}', 't.tex');
     expect(t.diagnostics.map(formatDiagnostic)).toEqual([
       't.tex:2:8: error: \\field needs 1 {…} argument',
-      't.tex:3:1: error: \\field{a|nope}: unknown filter "nope" (known: upper, lower, title, trim, date, money, number, percent, words, join, default, lines, paragraphs)',
+      't.tex:3:1: error: \\field{a|nope}: unknown filter "nope" (known: upper, lower, title, trim, date, money, number, percent, words, join, default, blank, lines, paragraphs)',
       't.tex:4:1: error: \\field{a b}: invalid field path "a b" (use names and dots, like party.name or items.0.price)',
       't.tex:5:1: error: \\each: invalid item name "1x" (use a simple name like item)',
       "t.tex:6:1: error: \\clauseref{../c}: use the clause's name, like nda/confidentiality",
