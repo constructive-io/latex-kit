@@ -1,6 +1,6 @@
 import { ENGINES } from '@latex-kit/render';
 import { documentJsonSchema, generateTypes, loadDocument } from '@latex-kit/schema';
-import { BLANK_STYLES, Diagnostic, formatDiagnostic, LATEX_KIT_STY, Variant, VARIANTS } from '@latex-kit/template';
+import { BLANK_STYLES, Diagnostic, ESIGN_MODES, formatDiagnostic, LATEX_KIT_STY, Variant, VARIANTS } from '@latex-kit/template';
 import { existsSync, mkdirSync, rmSync, watch as fsWatch, writeFileSync } from 'fs';
 import type { ParsedArgs } from 'minimist';
 import { dirname, isAbsolute, join, relative, resolve } from 'path';
@@ -52,6 +52,7 @@ export async function buildCommand(argv: Partial<ParsedArgs>): Promise<number> {
   if (argv.blanks !== undefined && variant !== 'blank') throw new UsageError('--blanks only applies to --variant blank');
   if (argv.missing !== undefined && !['marker', 'blank'].includes(argv.missing)) throw new UsageError('--missing must be marker or blank');
   if ((argv.highlight || argv.missing !== undefined) && variant !== 'draft') throw new UsageError('--highlight and --missing only apply to drafts');
+  if (argv.esign !== undefined && !ESIGN_MODES.includes(argv.esign)) throw new UsageError(`--esign must be one of ${ESIGN_MODES.join(', ')}`);
   const only = onlyMatcher(argv.only);
   const project = await Project.open(argv.root);
   const options: BuildOptions = {
@@ -70,6 +71,7 @@ export async function buildCommand(argv: Partial<ParsedArgs>): Promise<number> {
     watermark: argv.watermark === false ? false : undefined,
     highlight: Boolean(argv.highlight),
     missing: argv.missing,
+    esign: argv.esign,
   };
   const json = Boolean(argv.json);
   const log = (s: string) => !json && console.error(s);

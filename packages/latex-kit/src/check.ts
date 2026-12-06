@@ -1,6 +1,9 @@
 import { loadDocument, validate } from '@latex-kit/schema';
 import { analyzeTemplate, diag, Diagnostic, FieldRef } from '@latex-kit/template';
+import { existsSync } from 'fs';
+import { join } from 'path';
 
+import { findLeakedLatex, pdfPages } from './pdfcheck';
 import { Project } from './project';
 
 export interface CheckResult {
@@ -48,6 +51,19 @@ export async function checkProject(project: Project): Promise<CheckResult> {
       }
     } catch (e) {
       diagnostics.push(diag('error', (e as Error).message.replace(`${file}: `, ''), at));
+    }
+  }
+
+  // the last final build of each document: LaTeX that printed as text
+  // (needs pdftotext; skipped without it)
+  for (const file of files) {
+    const name = project.documentName(file);
+    const pdf = join(project.outDir, name, `${name}.pdf`);
+    if (!existsSync(pdf)) continue;
+    const pages = pdfPages(pdf);
+    if (!pages) break;
+    for (const f of findLeakedLatex(pages)) {
+      diagnostics.push(diag('warning', `last final build, page ${f.page} prints LaTeX as text: ${f.text}`, { file: project.rel(pdf), line: 1, column: 1 }));
     }
   }
 

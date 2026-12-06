@@ -43,7 +43,7 @@ Write real LaTeX. Put a macro wherever something changes between documents:
 
 | Macro | |
 |---|---|
-| `\field{client.name}` | A value. Filters: `\|date:long`, `\|money`, `\|paragraphs`, `\|upper`, `\|default:"…"` |
+| `\field{client.name}` | A value. Filters: `\|date:long`, `\|money`, `\|paragraphs`, `\|upper`, `\|default:"…"`, `\|blank:35mm` (a line to write on when missing) |
 | `\raw{notes}` | A value inserted as LaTeX, **not** escaped. `latex-kit check` warns on every use |
 | `\when{x}{…}\otherwise{…}` | Only when a value is there, or true |
 | `\each{items}{item}{… \field{item.name} …}` | Once per entry in a list |
@@ -131,9 +131,13 @@ Never edit a `docId` or reuse one.
 
 `\signature{party}` marks its own signature and date lines; `who` is the party's path (`client`).
 
+For a hand-written signature block, `\esign[width=…]{sig|initial|date|text|check}{party}` marks one spot right where it stands, before its line: `By:~\esign[width=6cm]{sig}{client}\rule{6cm}{0.4pt}`. `\blank{4cm}` is a line to write on. Fix the signing order with `\esignsigner{client}{1}` in the preamble; otherwise parties are numbered as they first appear.
+
 ## Getting it signed
 
-`\signature` blocks and `\formfield[type=…,who=…]` spots are written to `<document>.form.json` by every build. The `latex-kit-sign` skill takes it from there.
+`\signature` blocks, `\formfield[type=…,who=…]` and `\esign` spots are written to `<document>.form.json` by every build. The `latex-kit-sign` skill takes it from there.
+
+Final builds also print a hidden Dropbox Sign text tag on each spot (`[sig|req|signer1]`), so uploading the final PDF with text tags on places every field. Check placement with `latex-kit build --final --esign visible` (writes `<document>-tags.pdf`) and open it; `--esign off` makes a print copy. With `pdftotext` installed, builds warn about LaTeX that printed as text and signature pages without a signature tag: fix both before sending. `examples/esign` in the latex-kit repo has the details and a script that makes an unsent Dropbox Sign draft.
 
 ## What this does not do
 
