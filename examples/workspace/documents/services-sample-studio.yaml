@@ -1,0 +1,16 @@
+# Services agreement between two fictional companies, signed through an
+# e-sign service: see templates/services-agreement/template.tex.
+template: services-agreement
+docId: SVC-20261205-7QK4M2PD
+data:
+  effectiveDate: "2026-12-05"
+  company:
+    $ref: orgs/example-widgets
+  contractor:
+    name: Sample Studio Co., Ltd.
+    entityType: limited company
+    # no title: the signature page leaves a line for the signer to fill in
+    signer: { name: Casey Placeholder }
+  services: software development and testing services
+  monthlyFee: 12500
+  # startDate and endDate are left out: Schedule 1 prints lines to fill in

@@ -1,0 +1,74 @@
+% Services agreement with a two-party signature page ready for e-signing.
+% FICTIONAL EXAMPLE ONLY: not legal advice.
+%
+% Every spot to fill in carries a hidden e-sign text tag (\esign), so a
+% signing service such as Dropbox Sign places its fields on the lines by
+% itself. Check where they land with: latex-kit build --final --esign visible
+\documentclass[11pt]{article}
+\usepackage{fontspec}
+\usepackage[margin=25mm]{geometry}
+\usepackage{latex-kit}
+% signing order: the contractor signs first (signer1), then the company (signer2)
+\esignsigner{contractor}{1}
+\esignsigner{company}{2}
+% a line to sign on, with the signature field on it
+\newcommand\signhere[1]{\esign[width=0.78\linewidth,height=22pt]{sig}{#1}\rule{0.78\linewidth}{0.4pt}}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Services Agreement}\\[0.5em]
+{\small Example template, not legal advice}
+\end{center}
+
+This Services Agreement is made as of \field{effectiveDate|date:long} between
+\textbf{\field{company.name}} (the ``Company'') and
+\textbf{\field{contractor.name}} (the ``Contractor'').
+
+\section{Services}
+The Contractor will provide \field{services}. The Company will pay
+\field{monthlyFee|money:USD} each month, as set out in Schedule~1.
+
+\section{Entire agreement}
+This Agreement and Schedule~1 are the whole agreement between the parties
+about the services.
+
+\vspace{2em}
+\noindent IN WITNESS WHEREOF, the parties have signed this Agreement.
+
+\vspace{1.5em}
+\noindent
+\begin{minipage}[t]{0.47\linewidth}\raggedright\setlength\parindent{0pt}
+\textbf{CONTRACTOR}\par
+\field{contractor.name}\par
+\vspace{2.4em}
+By:~\signhere{contractor}\par\smallskip
+Name:~\field{contractor.signer.name}\par\smallskip
+Title:~\when{contractor.signer.title}{\field{contractor.signer.title}}\otherwise{\esign[width=0.6\linewidth]{text}{contractor}\blank{0.6\linewidth}}\par\smallskip
+Legal representative:~\esign[width=0.45\linewidth,label=Legal rep]{text}{contractor}\blank{0.45\linewidth}\par\smallskip
+Date:~\esign[width=0.5\linewidth]{date}{contractor}\blank{0.5\linewidth}\par\medskip
+Company chop:\par\smallskip
+\fbox{\begin{minipage}[c][3cm][c]{3cm}\centering\color{gray}\footnotesize affix company chop here\end{minipage}}\par\smallskip
+{\small Company chop affixed:}~\esign{check}{contractor}\fbox{\rule{0pt}{6pt}\rule{6pt}{0pt}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\raggedright\setlength\parindent{0pt}
+\textbf{COMPANY}\par
+\field{company.name}\par
+\vspace{2.4em}
+By:~\signhere{company}\par\smallskip
+Name:~\field{company.signer.name}\par\smallskip
+Title:~\field{company.signer.title|blank:0.6\linewidth}\par\smallskip
+Date:~\esign[width=0.5\linewidth]{date}{company}\blank{0.5\linewidth}
+\end{minipage}
+
+\clearpage
+\section*{Schedule 1: Fees and term}
+\begin{tabular}{@{}ll@{}}
+Monthly fee & \field{monthlyFee|money:USD} \\
+Start date  & \field{schedule.startDate|date:long|default:"\rule{35mm}{0.4pt}"} \\
+End date    & \field{schedule.endDate|date:long|blank:35mm} \\
+\end{tabular}
+
+\vspace{2em}
+\noindent Initials: Contractor~\esign[width=3.5cm]{initial}{contractor}\blank{3.5cm}
+\quad Company~\esign[width=3.5cm]{initial}{company}\blank{3.5cm}
+\end{document}
