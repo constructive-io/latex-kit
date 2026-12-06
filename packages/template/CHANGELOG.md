@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.7.0](https://github.com/constructive-io/latex-kit/compare/@latex-kit/template@0.6.0...@latex-kit/template@0.7.0) (2026-12-06)
+
+### Features
+
+- **template:** e-sign text tags, \blank, and LaTeX in field defaults ([a1a89fa](https://github.com/constructive-io/latex-kit/commit/a1a89fa22ad5bfc447e36b7ed9fa7c7a7941f673))
+
 # [0.6.0](https://github.com/constructive-io/latex-kit/compare/@latex-kit/template@0.5.2...@latex-kit/template@0.6.0) (2026-11-27)
 
 ### Features

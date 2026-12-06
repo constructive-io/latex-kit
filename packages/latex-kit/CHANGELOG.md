@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.8.0](https://github.com/constructive-io/latex-kit/compare/latex-kit@0.7.0...latex-kit@0.8.0) (2026-12-06)
+
+### Features
+
+- **latex-kit:** build --esign and PDF text checks ([796473a](https://github.com/constructive-io/latex-kit/commit/796473abf7ac37a993a5814c0e54d6ef987c5985))
+
 # [0.7.0](https://github.com/constructive-io/latex-kit/compare/latex-kit@0.6.2...latex-kit@0.7.0) (2026-11-27)
 
 ### Features
