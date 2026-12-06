@@ -9,6 +9,7 @@ byte-identical.
 |---|---|
 | [`letter/letter.tex`](letter/letter.tex) | `latex-kit render`: a plain `.tex` file → PDF |
 | [`workspace/`](workspace) | A full project: templates, schemas, shared data, snippets, clauses, records |
+| [`esign/`](esign) | E-sign text tags for Dropbox Sign, and a script that uploads a final PDF as an unsent draft |
 | [`import/offer-letter.docx`](import) | `latex-kit import`: a Word document with `{{placeholders}}` becomes a template and a starter schema (made from `offer-letter.md` with pandoc) |
 
 ## The workspace
@@ -17,6 +18,7 @@ byte-identical.
 |---|---|---|
 | `documents/invoice-0001.ts` | `invoice` | A TypeScript record that computes its totals; `\each` in a table; `money`, `percent`, `words`; a shared letterhead snippet |
 | `documents/nda-placeholder-labs.yaml` | `nda` | Versioned clauses from `clauses/nda/` with `\clauseref` cross-references, `\when`/`\otherwise`, lists, `\docid` in the footer, signature blocks that change for `signed` |
+| `documents/services-sample-studio.yaml` | `services-agreement` | A two-party signature page with hidden e-sign text tags (`\esign`), a legal-representative field, a company-chop box, and `\|blank` lines for missing dates: see [`esign/`](esign) |
 | `documents/letter-sample-kk.json` | `letter-ja` | Japanese and English in one letter (LuaTeX-ja, IPAex fonts), `ja-JP` dates and yen |
 
 Companies and people live once in `data/` and are pulled in with

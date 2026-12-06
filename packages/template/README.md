@@ -125,7 +125,8 @@ is false.
 | `words` | `24` | twenty-four |
 | `upper`, `lower`, `title`, `trim` | | |
 | `join`, `join:" and "` | `["a", "b"]` | a, b |
-| `default:"text"` | missing | text |
+| `default:"text"` | missing | text (a default with a LaTeX command, like `default:"\rule{35mm}{0.4pt}"`, goes in as LaTeX) |
+| `blank`, `blank:35mm` | missing | a line to write on, `\blank{35mm}` |
 | `lines`, `paragraphs` | multi-line text | keeps line / paragraph breaks |
 
 Dates, numbers and money follow the record's locale (`ja-JP`, `de-DE`, …).

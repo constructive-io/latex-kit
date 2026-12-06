@@ -12,15 +12,17 @@ export const LATEX_KIT_STY = `% latex-kit.sty: support for latex-kit templates.
 %
 % https://github.com/constructive-io/latex-kit  (MIT)
 \\NeedsTeXFormat{LaTeX2e}
-\\ProvidesPackage{latex-kit}[2026/11/26 v0.6 latex-kit template support]
+\\ProvidesPackage{latex-kit}[2026/12/05 v0.7 latex-kit template support]
 
 \\newif\\iflk@rendered
+\\newif\\iflk@esign\\lk@esigntrue
+\\newif\\iflk@esignvisible
 \\newif\\iflk@draft
 \\DeclareOption{rendered}{\\lk@renderedtrue}
-\\DeclareOption{draft}{\\lk@drafttrue}
-\\DeclareOption{blank}{}
+\\DeclareOption{draft}{\\lk@drafttrue\\lk@esignfalse}
+\\DeclareOption{blank}{\\lk@esignfalse}
 \\DeclareOption{final}{}
-\\DeclareOption{signed}{}
+\\DeclareOption{signed}{\\lk@esignfalse}
 % how a blank prints (blank builds and template previews)
 \\newif\\iflk@blanklines
 \\newif\\iflk@blanknames
@@ -32,6 +34,12 @@ export const LATEX_KIT_STY = `% latex-kit.sty: support for latex-kit templates.
 % draft builds: leave out the DRAFT watermark and the stamp in the corner
 \\newif\\iflk@nowatermark
 \\DeclareOption{nowatermark}{\\lk@nowatermarktrue}
+% e-sign text tags (see \\esign below): hidden in finals (and template
+% previews), none in drafts, blanks and signed copies; esign turns them on,
+% esignvisible shows them for checking where they land, noesign leaves them out
+\\DeclareOption{esign}{\\lk@esigntrue}
+\\DeclareOption{esignvisible}{\\lk@esigntrue\\lk@esignvisibletrue}
+\\DeclareOption{noesign}{\\lk@esignfalse}
 \\ProcessOptions\\relax
 
 \\RequirePackage{xcolor}
@@ -82,7 +90,7 @@ export const LATEX_KIT_STY = `% latex-kit.sty: support for latex-kit templates.
 %   width=, height=, raise=      the box for that spot: its bottom-left corner
 %                                is where the content starts, moved up by raise
 %                                (defaults 7cm, 24pt, 0pt)
-\\def\\lkf@blank{}\\def\\lkf@label{}\\def\\lkf@type{}\\def\\lkf@who{}
+\\def\\lkf@blank{}\\def\\lkf@label{}\\def\\lkf@type{}\\def\\lkf@who{}\\def\\lkf@req{}\\def\\lkf@id{}
 \\newlength\\lkf@width
 \\newlength\\lkf@height
 \\newlength\\lkf@raise
@@ -93,6 +101,9 @@ export const LATEX_KIT_STY = `% latex-kit.sty: support for latex-kit templates.
 \\define@key{lkf}{width}{\\setlength\\lkf@width{#1}}
 \\define@key{lkf}{height}{\\setlength\\lkf@height{#1}}
 \\define@key{lkf}{raise}{\\setlength\\lkf@raise{#1}}
+\\define@key{lkf}{required}[true]{\\def\\lkf@req{#1}}
+\\define@key{lkf}{optional}[]{\\def\\lkf@req{false}}
+\\define@key{lkf}{id}{\\def\\lkf@id{#1}}
 \\newcommand\\formfield[2][]{{%
   \\setlength\\lkf@width{7cm}\\setlength\\lkf@height{24pt}\\setlength\\lkf@raise{0pt}%
   \\setkeys{lkf}{#1}\\lkf@mark #2}}
@@ -112,7 +123,9 @@ export const LATEX_KIT_STY = `% latex-kit.sty: support for latex-kit templates.
     \\lkf@cantrue\\let\\lkf@savepos\\pdfsavepos
     \\def\\lkf@x{\\the\\pdflastxpos}\\def\\lkf@y{\\the\\pdflastypos}%
   \\fi\\fi}
-\\newcommand\\lkf@mark{%
+% mark a spot: record where it is, and print its e-sign tag
+\\newcommand\\lkf@mark{\\lkf@record\\lk@esign@emit}
+\\newcommand\\lkf@record{%
   \\ifx\\lkf@type\\@empty\\else\\iflkf@can
     \\iflkf@open\\else\\immediate\\openout\\lkf@out=\\jobname.form\\relax\\global\\lkf@opentrue\\fi
     \\leavevmode\\lkf@savepos
@@ -129,6 +142,104 @@ export const LATEX_KIT_STY = `% latex-kit.sty: support for latex-kit templates.
 \\newcommand\\lk@sigmark[3]{\\ifx\\lk@sigwho\\@empty\\else{%
   \\def\\lkf@type{#1}\\let\\lkf@who\\lk@sigwho
   \\setlength\\lkf@width{#2}\\setlength\\lkf@height{#3}\\setlength\\lkf@raise{0pt}\\lkf@mark}\\fi}
+
+% E-sign text tags. Every marked spot (\\formfield[type=…,who=…], the lines of
+% a \\signature block, \\esign) also prints a tag that a signing service turns
+% into a field, e.g. [sig|req|signer1]. The tag is scaled to the spot's box
+% (width × height, raised by raise), drawn in white and takes no room, so the
+% visible layout does not move. Options: esignvisible draws tags in blue with
+% a frame, to check where they land; noesign leaves them out.
+%
+%   \\esign[keys]{type}{who}
+%     type   sig (or signature), initial (initials), date, text, check
+%     who    a party (party.company), a signer number (2) or signer2
+%     keys   width=, height=, raise=, required / optional,
+%            label={Title} and id=title_1 (text fields)
+%
+% Parties are numbered signer1, signer2, … in the order they first need a
+% tag. Fix the order with \\esignsigner{party}{N} in the preamble.
+\\newcount\\lk@esign@count
+\\newcommand\\esignsigner[2]{\\expandafter\\xdef\\csname lk@esignmap@#1\\endcsname{\\number#2}%
+  \\ifnum#2>\\lk@esign@count\\global\\lk@esign@count=#2\\relax\\fi}
+\\@namedef{lk@esigntype@signature}{sig}\\@namedef{lk@esigntype@sig}{sig}
+\\@namedef{lk@esigntype@initials}{initial}\\@namedef{lk@esigntype@initial}{initial}
+\\@namedef{lk@esigntype@date}{date}\\@namedef{lk@esigntype@text}{text}
+\\@namedef{lk@esigntype@check}{check}\\@namedef{lk@esigntype@checkbox}{check}
+% the type \\esign writes to <document>.form, named like \\formfield's types
+\\@namedef{lk@esignform@sig}{signature}\\@namedef{lk@esignform@initial}{initials}
+\\@namedef{lk@esignform@checkbox}{check}
+\\ExplSyntaxOn
+\\cs_new_protected:Npn \\lk@esign@ifnum #1 { \\regex_match:nnTF { \\A [0-9]+ \\Z } {#1} }
+\\cs_new_protected:Npn \\lk@esign@ifsigner #1 { \\regex_match:nnTF { \\A signer [0-9]+ \\Z } {#1} }
+\\ExplSyntaxOff
+% #1 (a party, a number or signerN) → \\lk@esign@signer
+\\newcommand\\lk@esign@resolve[1]{%
+  \\lk@esign@ifnum{#1}{\\edef\\lk@esign@signer{signer#1}}{%
+  \\lk@esign@ifsigner{#1}{\\edef\\lk@esign@signer{#1}}{%
+  \\@ifundefined{lk@esignmap@#1}{\\global\\advance\\lk@esign@count\\@ne
+    \\expandafter\\xdef\\csname lk@esignmap@#1\\endcsname{\\the\\lk@esign@count}}{}%
+  \\edef\\lk@esign@signer{signer\\csname lk@esignmap@#1\\endcsname}}}}
+% The inside of the tag a signing service reads:
+% \\lkesigntag{type}{req|noreq}{signer}{label}{id}. The brackets go around it,
+% the closing one at the right end of the field: Dropbox Sign makes the field
+% as wide as the tag and as tall as its font. Redefine it for another service.
+\\providecommand\\lkesigntag[5]{#1|#2|#3\\ifx\\relax#4#5\\relax\\else|#4\\ifx\\relax#5\\relax\\else|#5\\fi\\fi}
+\\def\\lk@false{false}\\def\\lk@true{true}\\def\\lk@check{check}
+\\newcommand\\lk@esign@required{%
+  \\ifx\\lkf@req\\lk@false\\def\\lk@esign@rq{noreq}\\else
+  \\ifx\\lkf@req\\lk@true\\def\\lk@esign@rq{req}\\else
+  \\ifx\\lk@esign@tt\\lk@check\\def\\lk@esign@rq{noreq}\\else\\def\\lk@esign@rq{req}\\fi\\fi\\fi}
+% The tag at the field's height as its font size (at most 12pt except for
+% signatures, Dropbox Sign's limit), padded to the field's width. A tag
+% longer than the field is scaled down to fit; width=0pt keeps its own width.
+\\newsavebox\\lk@esign@sbox
+\\newlength\\lk@esign@fs
+\\def\\lk@sigtag{sig}
+\\newcommand\\lk@esign@font{\\normalfont\\ttfamily\\fontsize{\\lk@esign@fs}{\\lk@esign@fs}\\selectfont}
+\\newcommand\\lk@esign@scaled{%
+  \\setlength\\lk@esign@fs{\\lkf@height}%
+  \\ifx\\lk@esign@tt\\lk@sigtag\\else\\ifdim\\lk@esign@fs>12pt\\setlength\\lk@esign@fs{12pt}\\fi\\fi
+  \\sbox\\lk@esign@sbox{\\lk@esign@font[\\lk@esign@text]}%
+  \\ifdim\\lkf@width>\\z@\\ifdim\\wd\\lk@esign@sbox>\\lkf@width
+    \\ifdim\\wd\\lk@esign@sbox>2\\lkf@width
+      \\PackageWarning{latex-kit}{e-sign: tag [\\lk@esign@text] is over twice\\MessageBreak as wide as its field, so it prints very small;\\MessageBreak shorten its label or id, or widen the field}\\fi
+    \\sbox\\lk@esign@sbox{\\resizebox{\\lkf@width}{!}{\\usebox\\lk@esign@sbox}}%
+  \\else
+    \\sbox\\lk@esign@sbox{\\lk@esign@font\\makebox[\\lkf@width][s]{[\\lk@esign@text\\hfill]}}%
+  \\fi\\fi
+  \\raisebox{\\dp\\lk@esign@sbox}{\\usebox\\lk@esign@sbox}}
+\\newcommand\\lk@esign@box{\\leavevmode\\rlap{\\smash{\\raisebox{\\lkf@raise}{%
+  \\iflk@esignvisible\\color{blue}\\setlength\\fboxsep{0pt}\\setlength\\fboxrule{0.2pt}\\fbox{\\lk@esign@scaled}%
+  \\else\\color{white}\\lk@esign@scaled\\fi}}}}
+\\newcommand\\lk@esign@emit{%
+  \\iflk@esign\\ifx\\lkf@type\\@empty\\else\\ifcsname lk@esigntype@\\lkf@type\\endcsname
+    \\ifx\\lkf@who\\@empty
+      \\PackageWarning{latex-kit}{e-sign: a \\lkf@type\\space spot has no who=, so it has no e-sign tag}%
+    \\else
+      \\edef\\lk@esign@tt{\\csname lk@esigntype@\\lkf@type\\endcsname}%
+      \\lk@esign@required
+      \\expandafter\\lk@esign@resolve\\expandafter{\\lkf@who}%
+      \\edef\\lk@tmp{\\noexpand\\lkesigntag{\\lk@esign@tt}{\\lk@esign@rq}{\\lk@esign@signer}{\\expandafter\\detokenize\\expandafter{\\lkf@label}}{\\expandafter\\detokenize\\expandafter{\\lkf@id}}}%
+      \\edef\\lk@esign@text{\\lk@tmp}%
+      \\lk@esign@box
+    \\fi
+  \\fi\\fi\\fi}
+% default box per type: width height
+\\@namedef{lk@esignsize@signature}{{6cm}{22pt}}\\@namedef{lk@esignsize@initials}{{3.5cm}{12pt}}
+\\@namedef{lk@esignsize@date}{{3.5cm}{11pt}}\\@namedef{lk@esignsize@text}{{5cm}{11pt}}
+\\@namedef{lk@esignsize@check}{{0pt}{9pt}}
+\\def\\lk@esign@size#1#2{\\setlength\\lkf@width{#1}\\setlength\\lkf@height{#2}}
+\\newcommand\\esign[3][]{{%
+  \\ifcsname lk@esignform@#2\\endcsname\\edef\\lkf@type{\\csname lk@esignform@#2\\endcsname}\\else\\def\\lkf@type{#2}\\fi
+  \\ifcsname lk@esignsize@\\lkf@type\\endcsname\\else
+    \\PackageError{latex-kit}{\\string\\esign: unknown type #2}{Use sig, initial, date, text or check.}\\def\\lkf@type{text}\\fi
+  \\def\\lkf@who{#3}\\setlength\\lkf@raise{0pt}%
+  \\expandafter\\expandafter\\expandafter\\lk@esign@size\\csname lk@esignsize@\\lkf@type\\endcsname
+  \\setkeys{lkf}{#1}\\lkf@mark}}
+
+% A line to write on, as wide as its argument: \\blank{35mm}. A field with
+% |blank:35mm prints one when its value is missing.
+\\providecommand\\blank[1]{\\leavevmode\\rule{#1}{0.4pt}}
 
 % A clause from the library: \\lkclause{title}{label}. Numbered like a
 % section; with no title, a bold number. Redefine it to change the style.

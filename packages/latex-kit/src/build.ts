@@ -2,8 +2,10 @@ import { detectEngine, Engine, EngineChoice, gitCommitTime, render, RenderError,
 import { loadDocument, mintDocId, validate, writeDocId } from '@latex-kit/schema';
 import {
   BlankStyle,
+  defaultEsign,
   diag,
   Diagnostic,
+  EsignMode,
   evaluateTemplate,
   hasErrors,
   LATEX_KIT_STY,
@@ -17,7 +19,8 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { homedir } from 'os';
 import { basename, extname, isAbsolute, join, posix, relative, resolve, sep } from 'path';
 
-import { writeFormJson } from './form';
+import { FormField, writeFormJson } from './form';
+import { findEsignTags, findLeakedLatex, pdfPages, untaggedSignaturePages } from './pdfcheck';
 import { Project, Template } from './project';
 
 export interface BuildOptions {
@@ -51,6 +54,14 @@ export interface BuildOptions {
   highlight?: boolean;
   /** Draft builds: print a missing value as a red marker (default) or as a blank to fill in. */
   missing?: 'marker' | 'blank';
+  /**
+   * E-sign text tags on signature blocks and marked spots: `hidden` (the
+   * default for finals), `visible` to check where they land (writes
+   * `<document>-tags.pdf`), or `off` (the default for drafts, blanks and
+   * signed copies; a final without tags is `<document>-print.pdf`). Default:
+   * the config's `esign` for finals, else the variant's default.
+   */
+  esign?: EsignMode;
   /** Stop after writing the .tex (no TeX run). */
   texOnly?: boolean;
   /** Use this ID when the record has none, instead of minting one (for redlines). */
@@ -208,7 +219,13 @@ async function run(job: Job): Promise<BuildResult> {
   // the names view is its own file, so it can sit next to the form to fill in
   const highlight = variant === 'draft' && Boolean(options.highlight);
   const missingAs = variant === 'draft' ? options.missing : undefined;
-  const job_ = variant === 'final' ? job.name : blanks === 'names' ? `${job.name}-names` : highlight ? `${job.name}-highlight` : `${job.name}-${variant}`;
+  const variantEsign = defaultEsign(variant);
+  const configured: EsignMode = (variantEsign === 'hidden' ? project.config.esign : undefined) ?? variantEsign;
+  const esign: EsignMode = options.esign ?? configured;
+  // a copy with visible tags, or without them, must never be taken for the one to send
+  const esignSuffix = esign === configured ? '' : esign === 'visible' ? '-tags' : esign === 'off' ? '-print' : '';
+  const base = variant === 'final' ? job.name : blanks === 'names' ? `${job.name}-names` : highlight ? `${job.name}-highlight` : `${job.name}-${variant}`;
+  const job_ = base + esignSuffix;
 
   // signed builds: copy signature images next to the .tex for this build only
   const stageDir = join(outDir, 'lk-signatures');
@@ -274,7 +291,7 @@ async function run(job: Job): Promise<BuildResult> {
     mkdirSync(outDir, { recursive: true });
     const texPath = join(outDir, `${job_}.tex`);
     const stamp = `${new Date(finalEpoch.epoch * 1000).toISOString().slice(0, 10)} ${gitShortHead(project.root)}`;
-    const tex = wrapDocument(evaluated.tex, { variant, stamp, blanks, missing: missingAs, watermark: options.watermark ?? project.config.watermark });
+    const tex = wrapDocument(evaluated.tex, { variant, stamp, blanks, missing: missingAs, watermark: options.watermark ?? project.config.watermark, esign });
     writeFileSync(texPath, tex);
     writeFileSync(join(outDir, 'latex-kit.sty'), LATEX_KIT_STY);
 
@@ -346,6 +363,7 @@ async function run(job: Job): Promise<BuildResult> {
           result.sha256 = pdfSha;
           result.cached = true;
           result.form = existsSync(formBase + '.form.json') ? formBase + '.form.json' : null;
+          checkPdf(result, esign, (f) => project.rel(f));
           return result;
         }
       } catch {
@@ -369,7 +387,12 @@ async function run(job: Job): Promise<BuildResult> {
     }
     result.pdf = rendered.pdf;
     result.sha256 = rendered.sha256;
+    // latex-kit.sty's own warnings about e-sign tags
+    for (const d of rendered.diagnostics) {
+      if (d.severity === 'warning' && d.message.startsWith('e-sign:')) diagnostics.push(diag('warning', d.message, { file: project.rel(texPath), line: d.line ?? 1, column: 1 }));
+    }
     result.form = writeFormJson(formBase);
+    checkPdf(result, esign, (f) => project.rel(f));
 
     if (options.verify) {
     // same output path: some tools (Ghostscript) hash the path into the PDF ID
@@ -413,6 +436,29 @@ async function run(job: Job): Promise<BuildResult> {
       ) + '\n'
     );
     return result;
+  }
+}
+
+/**
+ * Read the built PDF's text (when pdftotext is installed) and warn about
+ * LaTeX that printed as text, and about signature blocks with no e-sign tag.
+ */
+function checkPdf(result: BuildResult, esign: EsignMode, rel: (file: string) => string): void {
+  if (!result.pdf) return;
+  const pages = pdfPages(result.pdf);
+  if (!pages) return;
+  const at = { file: rel(result.pdf), line: 1, column: 1 };
+  for (const f of findLeakedLatex(pages)) {
+    result.diagnostics.push(diag('warning', `page ${f.page} prints LaTeX as text: ${f.text}`, at));
+  }
+  if (esign === 'off') return;
+  const tagged = new Set(findEsignTags(pages).filter((t) => t.type === 'sig').map((t) => t.page));
+  const marked = result.form && existsSync(result.form) ? (JSON.parse(readFileSync(result.form, 'utf8')) as FormField[]) : [];
+  const pagesToSign = new Set([...untaggedSignaturePages(pages), ...marked.filter((f) => f.type === 'signature' && !tagged.has(f.page)).map((f) => f.page)]);
+  for (const page of [...pagesToSign].sort((a, b) => a - b)) {
+    result.diagnostics.push(
+      diag('warning', `page ${page} has a signature block with no e-sign signature tag; use \\signature, \\formfield[type=signature,who=…] or \\esign{sig}{…}`, at)
+    );
   }
 }
 

@@ -107,6 +107,10 @@ Options
       --missing <how>    Drafts: a missing value prints as a red marker
                          (default) or as a blank to fill in: --missing blank
       --signatures <dir> Signature images for --variant signed
+      --esign <mode>     E-sign text tags ([sig|req|signer1]) on signature
+                         blocks and marked spots: hidden (default for final),
+                         visible to check placement (<name>-tags.pdf), or off
+                         (default for draft, blank, signed; <name>-print.pdf)
       --strict           Fail on missing values in drafts too
       --force            Rebuild even if the PDF is up to date
   -e, --engine <name>    auto (default), lualatex, xelatex, pdflatex or pdfps
@@ -121,6 +125,8 @@ Options
 When a template marks spots to sign or fill in (\\signature blocks do, and
 \\formfield[type=…,who=…]{…} marks your own), the build also writes
 <document>.form.json: each spot's page and position, for signing tools.
+With pdftotext installed, each build warns about LaTeX printed as text and
+signature pages that have no e-sign signature tag.
 
 A build is skipped ("unchanged") when the last PDF came from exactly the
 same .tex, template folder, engine, image and build date.

@@ -38,7 +38,9 @@ pnpm guide                          # and the yellow-box guide for another signi
 | A latex-kit document | `latex-kit build --final`. `\signature{party}` blocks mark their own signature and date lines; `\formfield[type=signature,who=witness,width=6cm]{}` marks any other spot. The build writes the file |
 | Any other PDF | `latex-kit-sign place file.pdf`, then draw the boxes in the browser and save |
 
-If a latex-kit build wrote no `.form.json`, the template marks no spots: add `\signature` or `\formfield[type=…,who=…]`. Do not write coordinates by hand.
+If a latex-kit build wrote no `.form.json`, the template marks no spots: add `\signature`, `\formfield[type=…,who=…]` or `\esign{type}{who}`. Do not write coordinates by hand.
+
+Signing with Dropbox Sign instead: a latex-kit final build already carries hidden text tags on the same spots, so upload that PDF with text tags turned on (`examples/esign/dropbox-sign-draft.mjs` in the latex-kit repo makes an unsent draft). Check the tags first with `latex-kit build --final --esign visible`.
 
 ## Route 1: sign with this package
 

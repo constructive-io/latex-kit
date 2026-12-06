@@ -159,6 +159,12 @@ spot's page and position in PDF points.
 [`@latex-kit/sign`](signing/sign) takes that file and the PDF and gets it
 signed, or draws a placement guide for another signing app.
 
+Final builds also give every marked spot a hidden e-sign text tag
+(`[sig|req|signer1]`, Dropbox Sign's syntax), so a signing service places its
+fields on the lines by itself. `\esign{sig}{party}` adds one to a
+hand-written block, `--esign visible` draws them to check, and `--esign off`
+leaves them out of a print copy. See [`examples/esign`](examples/esign).
+
 Blank builds come three ways: `--blanks labelled` (the default: the field's
 name, small, on a line), `--blanks lines` (an empty line to write on) and
 `--blanks names` (the name in brackets, written to `<name>-names.pdf`). Set a

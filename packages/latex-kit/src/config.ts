@@ -1,6 +1,6 @@
 import type { Backend, EngineChoice } from '@latex-kit/render';
 import { loadModule } from '@latex-kit/schema';
-import type { BlankStyle } from '@latex-kit/template';
+import type { BlankStyle, EsignMode } from '@latex-kit/template';
 import { existsSync, readFileSync } from 'fs';
 import { join, resolve } from 'path';
 
@@ -41,13 +41,19 @@ export interface LatexKitConfig {
    * in the corner. `false` leaves both out. `--no-watermark` overrides it.
    */
   watermark?: boolean;
+  /**
+   * E-sign text tags in final builds: `hidden` (default), `visible` or
+   * `off`. `--esign` overrides it. Drafts, blanks and signed builds have none
+   * unless `--esign` asks.
+   */
+  esign?: EsignMode;
   backend?: Backend;
   image?: string;
   platform?: string | null;
 }
 
 export type ResolvedConfig = Required<Pick<LatexKitConfig, 'templates' | 'snippets' | 'clauses' | 'components' | 'data' | 'documents' | 'out' | 'locale'>> &
-  Pick<LatexKitConfig, 'engine' | 'backend' | 'image' | 'platform' | 'signatures' | 'blanks' | 'watermark'> & { file: string | null };
+  Pick<LatexKitConfig, 'engine' | 'backend' | 'image' | 'platform' | 'signatures' | 'blanks' | 'watermark' | 'esign'> & { file: string | null };
 
 export function defineConfig(config: LatexKitConfig): LatexKitConfig {
   return config;
